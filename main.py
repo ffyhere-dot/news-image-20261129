@@ -18,9 +18,13 @@ def main():
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
     os.chmod(dst, 0o644)
-    # Sanity check: the copy must be byte-identical to the shipped image.
+    # Sanity checks: the copy must be byte-identical to the shipped image
+    # and start with the PNG signature, so a truncated file fails loudly.
     if os.path.getsize(dst) != os.path.getsize(src):
         raise SystemExit("entry.png copy size mismatch")
+    with open(dst, "rb") as fh:
+        if fh.read(8) != b"\x89PNG\r\n\x1a\n":
+            raise SystemExit("entry.png is not a PNG file")
 
 
 if __name__ == "__main__":
