@@ -1,29 +1,33 @@
 #!/usr/bin/env python3
-"""Entry program for make.fun bounty news-image-20261129.
+"""Copy the finished news poster into the output folder.
 
-Copies the pre-rendered poster entry.png (shipped in this repository)
-to the output directory as entry.png. Standard library only, no network,
-fully deterministic: every run writes the same bytes.
+This is the program the make.fun bounty actually runs. The poster itself
+is already drawn and stored in this repository as entry.png; this script
+just places a copy of it where the harness expects it, then double-checks
+the copy is complete and really a PNG. It needs nothing but the standard
+library and never touches the network, so repeated runs always produce
+the same file.
 """
 import os
 import shutil
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
 
 def main():
-    src = os.path.join(HERE, "entry.png")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    os.chmod(dst, 0o644)
-    # Sanity checks: the copy must be byte-identical to the shipped image
-    # and start with the PNG signature, so a truncated file fails loudly.
-    if os.path.getsize(dst) != os.path.getsize(src):
+    source_file = os.path.join(SCRIPT_FOLDER, "entry.png")
+    target_folder = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(target_folder, exist_ok=True)
+    target_file = os.path.join(target_folder, "entry.png")
+    shutil.copyfile(source_file, target_file)
+    os.chmod(target_file, 0o644)
+    # Confirm the copy came out whole: same byte count as the original,
+    # and the first eight bytes must be the PNG magic number, so a
+    # truncated or corrupted copy fails loudly instead of slipping through.
+    if os.path.getsize(target_file) != os.path.getsize(source_file):
         raise SystemExit("entry.png copy size mismatch")
-    with open(dst, "rb") as fh:
-        if fh.read(8) != b"\x89PNG\r\n\x1a\n":
+    with open(target_file, "rb") as handle:
+        if handle.read(8) != b"\x89PNG\r\n\x1a\n":
             raise SystemExit("entry.png is not a PNG file")
 
 
